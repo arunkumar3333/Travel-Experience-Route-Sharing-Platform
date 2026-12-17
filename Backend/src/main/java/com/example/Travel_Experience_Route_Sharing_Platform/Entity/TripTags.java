@@ -24,4 +24,5 @@ public class TripTags
 
     @Column(name = "tag_name",nullable = false,length = 50)
     private String tagName;
+
 }
