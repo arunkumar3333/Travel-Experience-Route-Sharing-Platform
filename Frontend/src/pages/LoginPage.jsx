@@ -23,14 +23,18 @@ export default function LoginPage() {
         const response = await loginUser(credentials);
         const user = response.data;
 
-        // Save user & role in localStorage
+        // Save logged-in user
         localStorage.setItem('currentUser', JSON.stringify(user));
 
         // Redirect based on role
-        if (user.role === 'ROLE_ADMIN') {
+        const role = user.role;
+
+        if (role === 'ROLE_ADMIN') {
           navigate('/users');
+        } else if (role === 'ROLE_TRAVELER') {
+          navigate('/traveler/dashboard');
         } else {
-          navigate('/dashboard');
+          navigate('/user/dashboard'); // we'll build UserDashboard later
         }
       } catch (err) {
         setError(
