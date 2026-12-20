@@ -168,12 +168,18 @@ export default function TravelerDashboard() {
                       >
                         View Details
                       </Link>
-                        <Link
-                                to={`/trips/edit/${trip.id}`}
-                                className="btn-edit-trip"
-                              >
-                                Edit
-                              </Link>
+                      <Link
+                        to={`/trips/edit/${trip.id}`}
+                        className="btn-edit-trip"
+                      >
+                        Edit
+                      </Link>
+                      <Link
+                        to={`/trips/${trip.id}/cost`}
+                        className="btn-create-trip"
+                      >
+                        Create Cost
+                      </Link>
                       {isOwner && (
                         <button
                           type="button"
