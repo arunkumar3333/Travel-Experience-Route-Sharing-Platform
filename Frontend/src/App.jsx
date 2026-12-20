@@ -6,10 +6,15 @@ import UserManagement from './components/UserManagement';
 import TravelerDashboard from './pages/TravelerDashboard';
 import EditTripPage from './pages/EditTripPage';
 import CreateTripPage from './pages/CreateTripPage';
+<<<<<<< HEAD
 import TripDetailsPage from './pages/TripDetailsPage';
 import ProfilePage from './pages/ProfilePage';
 import RouteSegmentsPage from './pages/RouteSegmentsPage';
 import WayPointsPage from './pages/WayPointsPage';
+=======
+import TripCost from './pages/TripCost';
+import CostBreakdown from './pages/CostBreakdown';
+>>>>>>> main
 
 function TravelerRoute({ children }) {
   const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
@@ -51,6 +56,32 @@ export default function App() {
           }
         />
 
+        {/* Trip Cost */}
+        <Route
+          path="/trips/:tripId/cost"
+          element={
+            <TravelerRoute>
+              <TripCost />
+            </TravelerRoute>
+          }
+        />
+        <Route
+          path="/trip-costs/new"
+          element={
+            <TravelerRoute>
+              <TripCost />
+            </TravelerRoute>
+          }
+        />
+        <Route
+          path="/trip-costs/breakdown"
+          element={
+            <TravelerRoute>
+              <CostBreakdown />
+            </TravelerRoute>
+          }
+        />
+
         {/* Admin Dashboard */}
         <Route
           path="/users"
@@ -69,7 +100,6 @@ export default function App() {
             </TravelerRoute>
           }
         />
-
       </Routes>
     </BrowserRouter>
   );
