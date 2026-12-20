@@ -1,11 +1,12 @@
 package com.example.Travel_Experience_Route_Sharing_Platform.Entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
+import java.util.List;
 import java.math.BigDecimal;
 
 @Entity
@@ -27,6 +28,9 @@ public class RouteSegment
     @JoinColumn(name = "trip_id",nullable = false)
     private Trip trip;
 
+    @JsonIgnore
+    @OneToMany(mappedBy = "routeSegment", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<WayPoints> wayPoints;
     @Column(name = "segment_order", nullable = false)
     private Integer order;
 

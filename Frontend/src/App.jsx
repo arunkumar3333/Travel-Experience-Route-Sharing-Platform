@@ -6,6 +6,10 @@ import UserManagement from './components/UserManagement';
 import TravelerDashboard from './pages/TravelerDashboard';
 import EditTripPage from './pages/EditTripPage';
 import CreateTripPage from './pages/CreateTripPage';
+import TripDetailsPage from './pages/TripDetailsPage';
+import ProfilePage from './pages/ProfilePage';
+import RouteSegmentsPage from './pages/RouteSegmentsPage';
+import WayPointsPage from './pages/WayPointsPage';
 
 function TravelerRoute({ children }) {
   const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
@@ -33,7 +37,10 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/trips/edit/:id" element={<EditTripPage />} />
-
+        <Route path="/trips/:id" element={<TripDetailsPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/route-segments/new" element={<RouteSegmentsPage />} />
+        <Route path="/waypoints" element={<WayPointsPage />} />
         {/* Traveler Dashboard */}
         <Route
           path="/traveler/dashboard"

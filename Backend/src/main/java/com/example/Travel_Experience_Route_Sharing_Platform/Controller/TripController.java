@@ -3,6 +3,7 @@ package com.example.Travel_Experience_Route_Sharing_Platform.Controller;
 import com.example.Travel_Experience_Route_Sharing_Platform.Entity.Trip;
 import com.example.Travel_Experience_Route_Sharing_Platform.Service.TripService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,6 +20,10 @@ public class TripController
         return tripService.insert(trip);
     }
 
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<List<Trip>> getTripsByUser(@PathVariable Long userId) {
+        return ResponseEntity.ok(tripService.getTripsByUser(userId));
+    }
     @GetMapping("/fetch")
     public List<Trip> fetch(){
         return tripService.fetch();

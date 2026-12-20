@@ -19,6 +19,71 @@ L.Icon.Default.mergeOptions({
   shadowUrl: markerShadow,
 });
 
+const BROAD_ADDRESS_TYPES = [
+  'state_district',
+  'county',
+  'subdistrict',
+  'district',
+  'state',
+  'country',
+  'region',
+  'taluk',
+];
+
+const getCurrentUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem('currentUser') || 'null');
+  } catch {
+    return null;
+  }
+};
+
+const getBboxSpan = (bbox) => {
+  if (!Array.isArray(bbox) || bbox.length !== 4) return 0;
+  const [s, n, w, e] = bbox.map(Number);
+  return Math.abs(n - s) + Math.abs(e - w);
+};
+
+// Detect huge administrative boundaries (districts, taluks, counties, states, countries)
+const isBroadBoundary = (item) => {
+  if (BROAD_ADDRESS_TYPES.includes(item.addresstype)) return true;
+  if (BROAD_ADDRESS_TYPES.includes(item.type)) return true;
+  if (
+    item.category === 'boundary' &&
+    item.type === 'administrative' &&
+    getBboxSpan(item.boundingbox) > 0.45
+  ) {
+    return true;
+  }
+  return false;
+};
+
+const getPriorityTier = (item, queryLower) => {
+  if (isBroadBoundary(item)) return 5;
+
+  const nameMatch = (item.name || '').trim().toLowerCase() === queryLower;
+  if (
+    nameMatch &&
+    item.category === 'place' &&
+    ['city', 'town', 'municipality'].includes(item.type)
+  ) {
+    return 0;
+  }
+  if (nameMatch && item.category !== 'boundary') return 1;
+  if (item.category === 'place') return 2;
+  if (item.category !== 'boundary') return 3;
+  return 4;
+};
+
+const sortGeocodeResults = (items, query) => {
+  const queryLower = query.trim().toLowerCase();
+  return [...items].sort((a, b) => {
+    const tierDiff = getPriorityTier(a, queryLower) - getPriorityTier(b, queryLower);
+    if (tierDiff !== 0) return tierDiff;
+    return (b.importance ?? 0) - (a.importance ?? 0);
+  });
+};
+
 // Haversine formula to estimate distance (km) between two coordinates
 function calculateDistanceKm(lat1, lng1, lat2, lng2) {
   const toRad = (v) => (v * Math.PI) / 180;
@@ -35,13 +100,44 @@ function calculateDistanceKm(lat1, lng1, lat2, lng2) {
   return Number((R * c).toFixed(2));
 }
 
+const updateCoordState = (prev, type, lat, lng) => {
+  const updated = {
+    ...prev,
+    ...(type === 'start'
+      ? { startLat: lat, startLng: lng }
+      : { endLat: lat, endLng: lng }),
+  };
+
+  if (
+    updated.startLat !== null &&
+    updated.startLng !== null &&
+    updated.endLat !== null &&
+    updated.endLng !== null
+  ) {
+    updated.totalDistanceKm = calculateDistanceKm(
+      updated.startLat,
+      updated.startLng,
+      updated.endLat,
+      updated.endLng
+    );
+  }
+
+  return updated;
+};
+
 export default function CreateTripPage() {
   const navigate = useNavigate();
-  const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+  const currentUser = getCurrentUser();
 
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const markersLayerRef = useRef(null);
+  const formCoordsRef = useRef({
+    startLat: null,
+    startLng: null,
+    endLat: null,
+    endLng: null,
+  });
 
   const [formData, setFormData] = useState({
     title: '',
@@ -62,10 +158,29 @@ export default function CreateTripPage() {
   const [uploadingImage, setUploadingImage] = useState(false);
 
   const [geoLoading, setGeoLoading] = useState({ start: false, end: false });
+  const [searchResults, setSearchResults] = useState({ start: [], end: [] });
+  const [geoStatus, setGeoStatus] = useState({ start: '', end: '' });
   const [geoError, setGeoError] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  // Keep latest coordinates available to map click handler and geocode picker
+  useEffect(() => {
+    formCoordsRef.current = {
+      startLat: formData.startLat,
+      startLng: formData.startLng,
+      endLat: formData.endLat,
+      endLng: formData.endLng,
+    };
+  }, [formData.startLat, formData.startLng, formData.endLat, formData.endLng]);
+
+  // Clean up object URL when cover preview changes or component unmounts
+  useEffect(() => {
+    return () => {
+      if (coverPreview) URL.revokeObjectURL(coverPreview);
+    };
+  }, [coverPreview]);
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -79,13 +194,33 @@ export default function CreateTripPage() {
     markersLayerRef.current = L.layerGroup().addTo(map);
     mapInstanceRef.current = map;
 
+    const resizeTimer = setTimeout(() => {
+      map.invalidateSize();
+    }, 200);
+
+    // Click map to drop a missing pin (Start first, then End). Once both exist, drag to adjust.
+    map.on('click', (e) => {
+      const { startLat, startLng, endLat, endLng } = formCoordsRef.current;
+      const hasStart = startLat !== null && startLng !== null;
+      const hasEnd = endLat !== null && endLng !== null;
+      if (hasStart && hasEnd) return;
+
+      const lat = Number(e.latlng.lat.toFixed(7));
+      const lng = Number(e.latlng.lng.toFixed(7));
+      const target = !hasStart ? 'start' : 'end';
+
+      setFormData((prev) => updateCoordState(prev, target, lat, lng));
+    });
+
     return () => {
+      clearTimeout(resizeTimer);
       map.remove();
       mapInstanceRef.current = null;
+      markersLayerRef.current = null;
     };
   }, []);
 
-  // Update markers & route line whenever coordinates change
+  // Update draggable markers & straight-line overview without resetting user's zoom
   useEffect(() => {
     const map = mapInstanceRef.current;
     const layer = markersLayerRef.current;
@@ -96,25 +231,59 @@ export default function CreateTripPage() {
 
     if (formData.startLat !== null && formData.startLng !== null) {
       const startPt = [formData.startLat, formData.startLng];
-      L.marker(startPt)
+      const startMarker = L.marker(startPt, { draggable: true })
         .addTo(layer)
-        .bindPopup(`<b>Start:</b> ${formData.startLocation}`);
+        .bindPopup(
+          `<b>Start:</b> ${formData.startLocation || 'Trip Start'}<br/><small>Drag to adjust</small>`
+        )
+        .on('click', () => map.flyTo(startPt, 15, { duration: 1 }));
+
+      startMarker.on('dragend', (e) => {
+        const pos = e.target.getLatLng();
+        setFormData((prev) =>
+          updateCoordState(
+            prev,
+            'start',
+            Number(pos.lat.toFixed(7)),
+            Number(pos.lng.toFixed(7))
+          )
+        );
+      });
+
       points.push(startPt);
     }
 
     if (formData.endLat !== null && formData.endLng !== null) {
       const endPt = [formData.endLat, formData.endLng];
-      L.marker(endPt)
+      const endMarker = L.marker(endPt, { draggable: true })
         .addTo(layer)
-        .bindPopup(`<b>End:</b> ${formData.endLocation}`);
+        .bindPopup(
+          `<b>End:</b> ${formData.endLocation || 'Trip End'}<br/><small>Drag to adjust</small>`
+        )
+        .on('click', () => map.flyTo(endPt, 15, { duration: 1 }));
+
+      endMarker.on('dragend', (e) => {
+        const pos = e.target.getLatLng();
+        setFormData((prev) =>
+          updateCoordState(
+            prev,
+            'end',
+            Number(pos.lat.toFixed(7)),
+            Number(pos.lng.toFixed(7))
+          )
+        );
+      });
+
       points.push(endPt);
     }
 
     if (points.length === 2) {
-      L.polyline(points, { color: '#2563eb', weight: 4 }).addTo(layer);
-      map.fitBounds(L.latLngBounds(points), { padding: [40, 40] });
-    } else if (points.length === 1) {
-      map.setView(points[0], 10);
+      // Remove dashArray if you prefer a solid straight line
+      L.polyline(points, {
+        color: '#2563eb',
+        weight: 4,
+        dashArray: '8, 8',
+      }).addTo(layer);
     }
   }, [
     formData.startLat,
@@ -127,6 +296,14 @@ export default function CreateTripPage() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (name === 'startLocation') {
+      setSearchResults((prev) => ({ ...prev, start: [] }));
+      setGeoStatus((prev) => ({ ...prev, start: '' }));
+    } else if (name === 'endLocation') {
+      setSearchResults((prev) => ({ ...prev, end: [] }));
+      setGeoStatus((prev) => ({ ...prev, end: '' }));
+    }
+
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -142,6 +319,37 @@ export default function CreateTripPage() {
     setCoverPreview(URL.createObjectURL(file));
   };
 
+  const applyGeocodeChoice = (type, item) => {
+    const lat = Number(parseFloat(item.lat).toFixed(7));
+    const lng = Number(parseFloat(item.lon).toFixed(7));
+
+    setFormData((prev) => updateCoordState(prev, type, lat, lng));
+
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    const { startLat, startLng, endLat, endLng } = formCoordsRef.current;
+    const otherPt =
+      type === 'start'
+        ? endLat !== null && endLng !== null
+          ? [endLat, endLng]
+          : null
+        : startLat !== null && startLng !== null
+        ? [startLat, startLng]
+        : null;
+
+    if (otherPt) {
+      map.fitBounds(L.latLngBounds([[lat, lng], otherPt]), { padding: [40, 40] });
+    } else {
+      const zoom = isBroadBoundary(item)
+        ? 11
+        : item.category === 'place'
+        ? 13
+        : 16;
+      map.flyTo([lat, lng], zoom, { duration: 0.8 });
+    }
+  };
+
   // Fetch coordinates from Nominatim (OpenStreetMap)
   const geocodePlace = async (type) => {
     const query =
@@ -152,56 +360,84 @@ export default function CreateTripPage() {
 
     setGeoError('');
     setGeoLoading((prev) => ({ ...prev, [type]: true }));
+    setSearchResults((prev) => ({ ...prev, [type]: [] }));
+    setGeoStatus((prev) => ({ ...prev, [type]: 'Searching...' }));
 
     try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
-          query
-        )}`
-      );
+      // Remove &countrycodes=in if you want worldwide searches
+      const primaryUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&dedupe=0&addressdetails=1&countrycodes=in&accept-language=en&q=${encodeURIComponent(
+        query
+      )}`;
+      const res = await fetch(primaryUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
 
-      if (!data || data.length === 0) {
+      // If only broad district/state boundaries came back, run a structured city query
+      const hasSpecificMatch = data.some((item) => !isBroadBoundary(item));
+      if (!hasSpecificMatch) {
+        await new Promise((r) => setTimeout(r, 1100)); // respect 1 req/sec Nominatim policy
+        const cityUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&dedupe=0&addressdetails=1&countrycodes=in&accept-language=en&city=${encodeURIComponent(
+          query
+        )}`;
+        const cityRes = await fetch(cityUrl);
+        if (cityRes.ok) {
+          const cityData = await cityRes.json();
+          const seen = new Set(data.map((d) => `${d.osm_type}_${d.osm_id}`));
+          cityData.forEach((item) => {
+            const key = `${item.osm_type}_${item.osm_id}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              data.push(item);
+            }
+          });
+        }
+      }
+
+      if (!data?.length) {
+        setGeoStatus((prev) => ({ ...prev, [type]: '' }));
         setGeoError(
           `Could not find coordinates for "${query}". Try a more specific place name.`
         );
         return;
       }
 
-      const lat = Number(parseFloat(data[0].lat).toFixed(7));
-      const lng = Number(parseFloat(data[0].lon).toFixed(7));
+      const sorted = sortGeocodeResults(data, query);
+      console.log(`Nominatim matches for "${query}":`, sorted);
 
-      setFormData((prev) => {
-        const updated = {
-          ...prev,
-          ...(type === 'start'
-            ? { startLat: lat, startLng: lng }
-            : { endLat: lat, endLng: lng }),
-        };
+      const top = sorted[0];
+      applyGeocodeChoice(type, top);
+      setSearchResults((prev) => ({ ...prev, [type]: sorted.slice(0, 10) }));
 
-        if (
-          updated.startLat !== null &&
-          updated.startLng !== null &&
-          updated.endLat !== null &&
-          updated.endLng !== null
-        ) {
-          updated.totalDistanceKm = calculateDistanceKm(
-            updated.startLat,
-            updated.startLng,
-            updated.endLat,
-            updated.endLng
-          );
-        }
-
-        return updated;
-      });
-    } catch {
+      const topLabel = `${top.addresstype || top.type || 'place'}`;
+      setGeoStatus((prev) => ({
+        ...prev,
+        [type]: isBroadBoundary(top)
+          ? `Only broad boundary found (${topLabel}). Try "${query} city, Karnataka" or drag the pin.`
+          : `Found ${sorted.length} match(es) — selected [${topLabel}] ${top.name || query}. Pick another below if needed:`,
+      }));
+    } catch (err) {
+      console.error('Geocode failed:', err);
+      setGeoStatus((prev) => ({ ...prev, [type]: '' }));
       setGeoError(
         'Failed to fetch coordinates. Check your internet connection.'
       );
     } finally {
       setGeoLoading((prev) => ({ ...prev, [type]: false }));
     }
+  };
+
+  const handleSelectResult = (type, item) => {
+    const fallback =
+      type === 'start'
+        ? formData.startLocation.trim()
+        : formData.endLocation.trim();
+    applyGeocodeChoice(type, item);
+    const label = item.addresstype || item.type || 'place';
+    setGeoStatus((prev) => ({
+      ...prev,
+      [type]: `Selected [${label}] ${item.name || fallback}`,
+    }));
+    setSearchResults((prev) => ({ ...prev, [type]: [] }));
   };
 
   // Upload image file to Spring Boot FileUploadController (/api/upload)
@@ -258,9 +494,10 @@ export default function CreateTripPage() {
         startLng: formData.startLng,
         endLat: formData.endLat,
         endLng: formData.endLng,
-        totalDistanceKm: formData.totalDistanceKm
-          ? Number(formData.totalDistanceKm)
-          : null,
+        totalDistanceKm:
+          formData.totalDistanceKm !== ''
+            ? Number(formData.totalDistanceKm)
+            : null,
         totalCost: Number(formData.totalCost),
         currency: formData.currency || 'INR',
       };
@@ -282,6 +519,80 @@ export default function CreateTripPage() {
     }
   };
 
+  const renderMatchPicker = (type) => {
+    const status = geoStatus[type];
+    const list = searchResults[type];
+    if (!status && !list.length) return null;
+
+    return (
+      <div style={{ marginTop: '6px' }}>
+        {status && (
+          <small
+            style={{
+              display: 'block',
+              marginBottom: list.length ? '4px' : 0,
+              color: status.startsWith('Only broad') ? '#b45309' : '#4b5563',
+              fontSize: '0.78rem',
+            }}
+          >
+            {status}
+          </small>
+        )}
+        {list.length > 0 && (
+          <div
+            style={{
+              border: '1px solid #d1d5db',
+              borderRadius: '8px',
+              background: '#fff',
+              maxHeight: '190px',
+              overflowY: 'auto',
+              boxShadow: '0 4px 10px rgba(0,0,0,0.08)',
+            }}
+          >
+            {list.map((item) => {
+              const broad = isBroadBoundary(item);
+              return (
+                <button
+                  key={`${item.osm_type}-${item.osm_id}-${item.place_id}`}
+                  type="button"
+                  onClick={() => handleSelectResult(type, item)}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '8px 10px',
+                    background: 'transparent',
+                    border: 'none',
+                    borderBottom: '1px solid #f3f4f6',
+                    cursor: 'pointer',
+                    fontSize: '0.82rem',
+                    color: '#111827',
+                  }}
+                >
+                  <span
+                    style={{
+                      display: 'inline-block',
+                      marginRight: '6px',
+                      padding: '1px 6px',
+                      borderRadius: '4px',
+                      background: broad ? '#fef3c7' : '#dbeafe',
+                      color: broad ? '#92400e' : '#1d4ed8',
+                      fontSize: '0.72rem',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {item.addresstype || item.type || 'place'}
+                  </span>
+                  {item.display_name}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="create-trip-page">
       <TravelerNavbar />
@@ -291,8 +602,8 @@ export default function CreateTripPage() {
           <div>
             <h2>Create New Trip</h2>
             <p className="create-trip-subtitle">
-              Enter your start and destination places — coordinates are fetched
-              automatically.
+              Enter your start and destination places, click Locate to pin them,
+              or drag the markers to adjust.
             </p>
           </div>
           <Link to="/traveler/dashboard" className="btn-secondary-trip">
@@ -373,7 +684,12 @@ export default function CreateTripPage() {
                       placeholder="e.g., Bengaluru"
                       value={formData.startLocation}
                       onChange={handleChange}
-                      onBlur={() => geocodePlace('start')}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          geocodePlace('start');
+                        }
+                      }}
                       required
                     />
                     <button
@@ -385,9 +701,10 @@ export default function CreateTripPage() {
                       {geoLoading.start ? '...' : 'Locate'}
                     </button>
                   </div>
+                  {renderMatchPicker('start')}
                   {formData.startLat !== null && (
                     <small className="coord-badge">
-                      Found: {formData.startLat}, {formData.startLng}
+                      Pinned: {formData.startLat}, {formData.startLng} (drag pin to adjust)
                     </small>
                   )}
                 </div>
@@ -405,7 +722,12 @@ export default function CreateTripPage() {
                       placeholder="e.g., Madikeri, Coorg"
                       value={formData.endLocation}
                       onChange={handleChange}
-                      onBlur={() => geocodePlace('end')}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          geocodePlace('end');
+                        }
+                      }}
                       required
                     />
                     <button
@@ -417,15 +739,28 @@ export default function CreateTripPage() {
                       {geoLoading.end ? '...' : 'Locate'}
                     </button>
                   </div>
+                  {renderMatchPicker('end')}
                   {formData.endLat !== null && (
                     <small className="coord-badge">
-                      Found: {formData.endLat}, {formData.endLng}
+                      Pinned: {formData.endLat}, {formData.endLng} (drag pin to adjust)
                     </small>
                   )}
                 </div>
               </div>
 
               <div ref={mapContainerRef} className="leaflet-map-box" />
+              <small
+                style={{
+                  display: 'block',
+                  marginTop: '6px',
+                  color: '#6b7280',
+                  fontSize: '0.8rem',
+                }}
+              >
+                Tip: Click Locate to search, pick another match below if needed,
+                click the map to drop a missing pin, or drag either marker to adjust.
+                (Straight-line overview — add route segments later for the full road route.)
+              </small>
             </div>
 
             {/* Distance & Budget */}

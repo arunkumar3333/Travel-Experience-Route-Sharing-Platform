@@ -9,3 +9,4 @@ export const getTripById = (id) => api.get(`/trip/fetch/${id}`);
 export const updateTrip = (id, tripData) => api.put(`/trip/update/${id}`, tripData);
 
 export const deleteTrip = (id) => api.delete(`/trip/delete/${id}`);
+export const getTripsByUser = (userId) => api.get(`/trip/user/${userId}`);

@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/route segment")
+@RequestMapping("/api/route-segment")
 public class RouteSegmentController
 {
     @Autowired
@@ -35,8 +35,8 @@ public class RouteSegmentController
     }
 
     @PutMapping("/update/{id}")
-    public RouteSegment update(@PathVariable Long id, RouteSegment routeSegment){
-        return routeSegmentService.update(id,routeSegment);
+    public RouteSegment update(@PathVariable Long id, @RequestBody RouteSegment routeSegment){
+        return routeSegmentService.update(id, routeSegment);
     }
 
 

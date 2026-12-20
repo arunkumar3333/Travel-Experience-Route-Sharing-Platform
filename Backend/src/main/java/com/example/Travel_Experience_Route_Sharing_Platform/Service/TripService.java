@@ -24,7 +24,9 @@ public class TripService
 
         return tripRepository.findAll();
     }
-
+    public List<Trip> getTripsByUser(Long userId) {
+        return tripRepository.findByUsersId(userId);
+    }
     public String delete(Long id)
     {
         if(tripRepository.existsById(id)){
@@ -59,5 +61,7 @@ public class TripService
             return tripRepository.save(trip1);
         }
         return null;
+
+
     }
 }

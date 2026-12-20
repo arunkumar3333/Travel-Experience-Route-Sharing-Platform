@@ -4,8 +4,19 @@ import TravelerNavbar from '../components/TravelerNavbar';
 import { getAllTrips, deleteTrip } from '../services/tripService';
 import './TravelerDashboard.css';
 
+const FALLBACK_IMAGE = 'https://placehold.co/600x340?text=Travel+Route';
+
+const getCurrentUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem('currentUser') || 'null');
+  } catch {
+    return null;
+  }
+};
+
 export default function TravelerDashboard() {
-  const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+  const currentUser = getCurrentUser();
+  const isLoggedIn = Boolean(currentUser?.id);
 
   const [trips, setTrips] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -13,6 +24,12 @@ export default function TravelerDashboard() {
   const [error, setError] = useState('');
 
   const fetchTrips = async () => {
+    if (!currentUser?.id) {
+      setTrips([]);
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError('');
@@ -25,7 +42,11 @@ export default function TravelerDashboard() {
         ? res.data.data
         : [];
 
-      setTrips(data);
+      // Keep only trips created by the currently logged-in traveler
+      const myTrips = data.filter(
+        (trip) => Number(trip.users?.id) === Number(currentUser.id)
+      );
+      setTrips(myTrips);
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -85,7 +106,7 @@ export default function TravelerDashboard() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
             <Link to="/trips/new" className="btn-create-trip">
-              + Create Trip
+              Create Trip
             </Link>
           </div>
         </div>
@@ -95,6 +116,10 @@ export default function TravelerDashboard() {
         {loading ? (
           <div className="dashboard-empty">
             <p>Loading trips...</p>
+          </div>
+        ) : !isLoggedIn ? (
+          <div className="dashboard-empty">
+            <h3>Please log in to view your trips.</h3>
           </div>
         ) : filteredTrips.length === 0 ? (
           <div className="dashboard-empty">
@@ -113,21 +138,17 @@ export default function TravelerDashboard() {
           <div className="trips-grid">
             {filteredTrips.map((trip) => {
               const isOwner =
-                currentUser?.id && trip.users?.id === currentUser.id;
+                isLoggedIn && Number(trip.users?.id) === Number(currentUser.id);
 
               return (
                 <div key={trip.id} className="trip-card">
                   <div className="trip-card-image">
                     <img
-                      src={
-                        trip.coverImageUrl
-                          ? trip.coverImageUrl
-                          : 'https://placehold.co/600x340?text=Travel+Route'
-                      }
+                      src={trip.coverImageUrl || FALLBACK_IMAGE}
                       alt={trip.title}
                       onError={(e) => {
-                        e.target.src =
-                          'https://placehold.co/600x340?text=Travel+Route';
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = FALLBACK_IMAGE;
                       }}
                     />
                   </div>
@@ -148,7 +169,7 @@ export default function TravelerDashboard() {
                         <strong>Cost:</strong> {trip.currency || 'INR'}{' '}
                         {trip.totalCost ?? '0'}
                       </span>
-                      {trip.totalDistanceKm && (
+                      {Number(trip.totalDistanceKm) > 0 && (
                         <span>
                           <strong>Distance:</strong> {trip.totalDistanceKm} km
                         </span>
@@ -168,20 +189,22 @@ export default function TravelerDashboard() {
                       >
                         View Details
                       </Link>
-                        <Link
-                                to={`/trips/edit/${trip.id}`}
-                                className="btn-edit-trip"
-                              >
-                                Edit
-                              </Link>
                       {isOwner && (
-                        <button
-                          type="button"
-                          className="btn-delete-trip"
-                          onClick={() => handleDelete(trip.id)}
-                        >
-                          Delete
-                        </button>
+                        <>
+                          <Link
+                            to={`/trips/edit/${trip.id}`}
+                            className="btn-edit-trip"
+                          >
+                            Edit
+                          </Link>
+                          <button
+                            type="button"
+                            className="btn-delete-trip"
+                            onClick={() => handleDelete(trip.id)}
+                          >
+                            Delete
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
