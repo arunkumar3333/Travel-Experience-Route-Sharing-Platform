@@ -29,13 +29,15 @@ export default function LoginPage() {
         // Redirect based on role
         const role = user.role;
 
-        if (role === 'ROLE_ADMIN') {
-          navigate('/users');
-        } else if (role === 'ROLE_TRAVELER') {
-          navigate('/traveler/dashboard');
-        } else {
-          navigate('/user/dashboard'); // we'll build UserDashboard later
-        }
+       if (role === 'ROLE_ADMIN') {
+         navigate('/users');
+       } else if (role === 'ROLE_TRAVELER') {
+         navigate('/traveler/dashboard');
+       } else if (role === 'ROLE_USERS') {
+         navigate('/user/dashboard');
+       } else {
+         navigate('/user/dashboard');
+       }
       } catch (err) {
         setError(
           err.response?.data?.message || 'Invalid email or password.'

@@ -16,51 +16,61 @@ const getCurrentUser = () => {
 
 export default function TravelerDashboard() {
   const currentUser = getCurrentUser();
-  const isLoggedIn = Boolean(currentUser?.id);
+  const currentUserId = currentUser?.id ?? null;
+  const isLoggedIn = Boolean(currentUserId);
 
   const [trips, setTrips] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const fetchTrips = async () => {
-    if (!currentUser?.id) {
-      setTrips([]);
-      setLoading(false);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError('');
-      const res = await getAllTrips();
-
-      // Handle plain array OR wrapped response from Spring Boot
-      const data = Array.isArray(res.data)
-        ? res.data
-        : Array.isArray(res.data?.data)
-        ? res.data.data
-        : [];
-
-      // Keep only trips created by the currently logged-in traveler
-      const myTrips = data.filter(
-        (trip) => Number(trip.users?.id) === Number(currentUser.id)
-      );
-      setTrips(myTrips);
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          'Failed to load trips. Check that your Spring Boot backend is running.'
-      );
-      setTrips([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    let cancelled = false;
+
+    const fetchTrips = async () => {
+      if (!currentUserId) {
+        setTrips([]);
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError('');
+        const res = await getAllTrips();
+
+        // Handle plain array OR wrapped response from Spring Boot
+        const data = Array.isArray(res.data)
+          ? res.data
+          : Array.isArray(res.data?.data)
+          ? res.data.data
+          : [];
+
+        if (cancelled) return;
+
+        // Keep only trips created by the currently logged-in traveler
+        const myTrips = data.filter(
+          (trip) => Number(trip.users?.id) === Number(currentUserId)
+        );
+        setTrips(myTrips);
+      } catch (err) {
+        if (cancelled) return;
+        setError(
+          err.response?.data?.message ||
+            'Failed to load trips. Check that your Spring Boot backend is running.'
+        );
+        setTrips([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
     fetchTrips();
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUserId]);
 
   const handleDelete = async (tripId) => {
     if (!window.confirm('Are you sure you want to delete this trip?')) return;
@@ -138,7 +148,7 @@ export default function TravelerDashboard() {
           <div className="trips-grid">
             {filteredTrips.map((trip) => {
               const isOwner =
-                isLoggedIn && Number(trip.users?.id) === Number(currentUser.id);
+                isLoggedIn && Number(trip.users?.id) === Number(currentUserId);
 
               return (
                 <div key={trip.id} className="trip-card">
@@ -190,6 +200,7 @@ export default function TravelerDashboard() {
                         View Details
                       </Link>
 
+<<<<<<< HEAD
                       <Link
                         to={`/trips/edit/${trip.id}`}
                         className="btn-edit-trip"
@@ -203,8 +214,16 @@ export default function TravelerDashboard() {
                         Create Cost
                       </Link>
 
+=======
+>>>>>>> main
                       {isOwner && (
                         <>
+                          <Link
+                            to={`/trips/${trip.id}/cost`}
+                            className="btn-create-trip"
+                          >
+                            Create Cost
+                          </Link>
                           <Link
                             to={`/trips/edit/${trip.id}`}
                             className="btn-edit-trip"

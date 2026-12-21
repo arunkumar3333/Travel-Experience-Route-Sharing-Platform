@@ -37,8 +37,10 @@ const EMPTY_FORM = {
   modeOfTravel: 'BIKE',
   startLat: '',
   startLng: '',
+  startName: '',
   endLat: '',
   endLng: '',
+  endName: '',
   distanceKm: '',
 };
 
@@ -411,8 +413,8 @@ export default function RouteSegmentsPage() {
     setFormData((prev) => ({
       ...prev,
       ...(type === 'start'
-        ? { startLat: lat, startLng: lng }
-        : { endLat: lat, endLng: lng }),
+        ? { startLat: lat, startLng: lng,startName: shortLabel }
+        : { endLat: lat, endLng: lng,endName: shortLabel }),
     }));
   };
 
@@ -503,16 +505,22 @@ export default function RouteSegmentsPage() {
       setError('Please select a trip.');
       return;
     }
-
+const cleanName = (val) => {
+      const trimmed = (val || '').trim();
+      if (!trimmed || trimmed === 'Unknown Location' || trimmed === 'Loading...') return null;
+      return trimmed.slice(0, 255);
+    };
     const payload = {
       trip: { id: Number(formData.tripId) },
       order: Number(formData.order),
       modeOfTravel: formData.modeOfTravel,
       startLat: Number(formData.startLat),
+      startName: cleanName(formData.startName) || cleanName(startQuery),
       startLng: Number(formData.startLng),
       endLat: Number(formData.endLat),
       endLng: Number(formData.endLng),
-      distanceKm: Number(formData.distanceKm),
+      endName: cleanName(formData.endName) || cleanName(endQuery),
+      distanceKm: Number(formData.distanceKm)
     };
 
     try {
@@ -549,11 +557,15 @@ export default function RouteSegmentsPage() {
       order: seg.order ?? 1,
       modeOfTravel: seg.modeOfTravel || 'BIKE',
       startLat: seg.startLat ?? '',
+      startName: seg.startName || '',
       startLng: seg.startLng ?? '',
       endLat: seg.endLat ?? '',
       endLng: seg.endLng ?? '',
+      endName: seg.endName || '',
       distanceKm: seg.distanceKm ?? '',
     });
+    setStartQuery(seg.startName || '');
+    setEndQuery(seg.endName || '');
     setSearchResults({ start: [], end: [] });
     setGeoStatus({ start: '', end: '' });
     setError('');
@@ -916,11 +928,15 @@ export default function RouteSegmentsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredSegments.map((seg) => {
-                    const startName =
-                      placeNames[coordKey(seg.startLat, seg.startLng)] || 'Loading...';
-                    const endName =
-                      placeNames[coordKey(seg.endLat, seg.endLng)] || 'Loading...';
+                    {filteredSegments.map((seg) => {
+                                        const startName =
+                                          seg.startName ||
+                                          placeNames[coordKey(seg.startLat, seg.startLng)] ||
+                                          'Loading...';
+                                        const endName =
+                                          seg.endName ||
+                                          placeNames[coordKey(seg.endLat, seg.endLng)] ||
+                                          'Loading...';
 
                     return (
                       <tr key={seg.rid}>

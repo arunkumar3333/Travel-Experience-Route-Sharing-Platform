@@ -1,0 +1,274 @@
+.tags-page {
+  min-height: 100vh;
+  background: #f3f4f6;
+  color: #1f2937;
+}
+
+.tags-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+
+.tags-top-bar {
+  margin-bottom: 14px;
+}
+
+.tags-back-link {
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.tags-back-link:hover {
+  text-decoration: underline;
+}
+
+.tags-header {
+  margin-bottom: 20px;
+}
+
+.tags-header h1 {
+  margin: 0;
+  font-size: 1.9rem;
+  color: #111827;
+}
+
+.tags-subtitle {
+  margin: 6px 0 0;
+  color: #6b7280;
+  font-size: 0.96rem;
+}
+
+.tags-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  margin-bottom: 18px;
+}
+
+.tags-manager-card h2 {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+}
+
+.tags-alert {
+  padding: 11px 14px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  font-size: 0.92rem;
+}
+
+.tags-alert.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.tags-alert.success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.tags-search-form,
+.tags-manager-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tags-search-input,
+.tags-select {
+  flex: 1;
+  min-width: 210px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  font-size: 0.95rem;
+  background: #ffffff;
+}
+
+.btn-tag-primary,
+.btn-tag-secondary {
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-tag-primary {
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+}
+
+.btn-tag-primary:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.btn-tag-secondary {
+  background: #ffffff;
+  color: #1f2937;
+  border: 1px solid #d1d5db;
+}
+
+.btn-tag-primary.small,
+.btn-tag-secondary.small {
+  padding: 7px 12px;
+  font-size: 0.84rem;
+}
+
+.tags-chip-section {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tags-chip-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.tags-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.manage-list,
+.card-tags {
+  margin-top: 12px;
+}
+
+.tag-chip {
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tag-chip.small {
+  padding: 3px 10px;
+  font-size: 0.78rem;
+}
+
+.tag-chip.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.tag-chip-removable {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.tag-chip-removable button {
+  border: none;
+  background: transparent;
+  color: #b91c1c;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.tags-results-header h2 {
+  margin: 4px 0 14px;
+  font-size: 1.25rem;
+  color: #111827;
+}
+
+.tags-empty {
+  text-align: center;
+  color: #6b7280;
+  padding: 32px 20px;
+}
+
+.tags-trips-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 18px;
+}
+
+.tags-trip-card {
+  background: #ffffff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+}
+
+.tags-trip-image {
+  height: 170px;
+  overflow: hidden;
+  background: #e5e7eb;
+}
+
+.tags-trip-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tags-trip-body {
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.tags-trip-body h3 {
+  margin: 0 0 6px;
+  font-size: 1.08rem;
+  color: #111827;
+}
+
+.tags-trip-route {
+  margin: 0 0 10px;
+  color: #4b5563;
+  font-size: 0.9rem;
+}
+
+.tags-trip-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: #374151;
+}
+
+.tags-trip-footer {
+  margin-top: auto;
+  padding-top: 14px;
+  display: flex;
+  gap: 8px;
+}
+
+.tags-muted {
+  color: #6b7280;
+  font-size: 0.88rem;
+  margin-top: 10px;
+}

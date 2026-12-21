@@ -6,6 +6,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
 import java.util.List;
 import java.math.BigDecimal;
 
@@ -26,6 +29,7 @@ public class RouteSegment
     //LAZY means Hibernate does NOT query or load data from the linked foreign-key table (trips) right away.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "trip_id",nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Trip trip;
 
     @JsonIgnore
@@ -54,4 +58,9 @@ public class RouteSegment
     @Column(name = "distance_km",nullable = false,precision = 8,scale = 2)
     private BigDecimal distanceKm;
 
+    @Column(name = "start_name", length = 255)
+    private String startName;
+
+    @Column(name = "end_name", length = 255)
+    private String endName;
 }
