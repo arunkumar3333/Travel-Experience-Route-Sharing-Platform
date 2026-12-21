@@ -45,6 +45,8 @@ public class RouteSegmentService
             routeSegment1.setEndLat(routeSegment.getEndLat());
             routeSegment1.setEndLng(routeSegment.getEndLng());
             routeSegment1.setModeOfTravel(routeSegment.getModeOfTravel());
+            routeSegment1.setStartName(routeSegment.getStartName());
+            routeSegment1.setEndName(routeSegment.getEndName());
             return routeSegmentRepository.save(routeSegment1);
         }
         return null;

@@ -6,18 +6,25 @@ import UserManagement from './components/UserManagement';
 import TravelerDashboard from './pages/TravelerDashboard';
 import EditTripPage from './pages/EditTripPage';
 import CreateTripPage from './pages/CreateTripPage';
-<<<<<<< HEAD
 import TripDetailsPage from './pages/TripDetailsPage';
 import ProfilePage from './pages/ProfilePage';
 import RouteSegmentsPage from './pages/RouteSegmentsPage';
 import WayPointsPage from './pages/WayPointsPage';
-=======
 import TripCost from './pages/TripCost';
 import CostBreakdown from './pages/CostBreakdown';
->>>>>>> main
+import TripReviewPage from './pages/TripReviewPage';
+import TripTagsPage from './pages/TripTagsPage';
+
+const getCurrentUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem('currentUser') || 'null');
+  } catch {
+    return null;
+  }
+};
 
 function TravelerRoute({ children }) {
-  const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+  const currentUser = getCurrentUser();
   return currentUser?.role === 'ROLE_TRAVELER' ? (
     children
   ) : (
@@ -26,7 +33,7 @@ function TravelerRoute({ children }) {
 }
 
 function AdminRoute({ children }) {
-  const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+  const currentUser = getCurrentUser();
   return currentUser?.role === 'ROLE_ADMIN' ? (
     children
   ) : (
@@ -41,17 +48,32 @@ export default function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/trips/edit/:id" element={<EditTripPage />} />
+
+        {/* Shared / Trip pages */}
         <Route path="/trips/:id" element={<TripDetailsPage />} />
+        <Route path="/trips/edit/:id" element={<EditTripPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/route-segments/new" element={<RouteSegmentsPage />} />
         <Route path="/waypoints" element={<WayPointsPage />} />
+        <Route path="/trip-tags" element={<TripTagsPage />} />
+        <Route path="/trip-reviews" element={<TripReviewPage />} />
+        <Route path="/trips/:tripId/reviews" element={<TripReviewPage />} />
+
         {/* Traveler Dashboard */}
         <Route
           path="/traveler/dashboard"
           element={
             <TravelerRoute>
               <TravelerDashboard />
+            </TravelerRoute>
+          }
+        />
+
+        <Route
+          path="/trips/new"
+          element={
+            <TravelerRoute>
+              <CreateTripPage />
             </TravelerRoute>
           }
         />
@@ -92,14 +114,8 @@ export default function App() {
           }
         />
 
-        <Route
-          path="/trips/new"
-          element={
-            <TravelerRoute>
-              <CreateTripPage />
-            </TravelerRoute>
-          }
-        />
+        {/* Fallback for unknown URLs */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

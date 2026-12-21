@@ -4,42 +4,70 @@ import com.example.Travel_Experience_Route_Sharing_Platform.Entity.Trip;
 import com.example.Travel_Experience_Route_Sharing_Platform.Entity.TripTags;
 import com.example.Travel_Experience_Route_Sharing_Platform.Repository.TripRepository;
 import com.example.Travel_Experience_Route_Sharing_Platform.Repository.TripTagsRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 @Service
 public class TripTagsService {
 
-    @Autowired
-    private TripTagsRepository tripTagsRepository;
+    private final TripTagsRepository tripTagsRepository;
+    private final TripRepository tripRepository;
 
-    @Autowired
-    private TripRepository tripRepository;
+    public TripTagsService(
+            TripTagsRepository tripTagsRepository,
+            TripRepository tripRepository) {
+        this.tripTagsRepository = tripTagsRepository;
+        this.tripRepository = tripRepository;
+    }
 
     // CREATE
+    @Transactional
     public TripTags addTag(Long tripId, TripTags tag) {
-        if (tag.getTagName() == null || tag.getTagName().trim().isEmpty()) {
-            throw new IllegalArgumentException("Tag name cannot be empty.");
-        }
-
-        String normalizedTag = tag.getTagName().trim().toLowerCase();
-        if (normalizedTag.length() > 50) {
-            throw new IllegalArgumentException("Tag name cannot exceed 50 characters.");
-        }
-
-        if (tripTagsRepository.existsByTripIdAndTagNameIgnoreCase(tripId, normalizedTag)) {
-            throw new RuntimeException("Tag '" + normalizedTag + "' already exists for this trip.");
-        }
+        String normalizedTag = validateAndNormalize(tag != null ? tag.getTagName() : null);
 
         Trip trip = tripRepository.findById(tripId)
-                .orElseThrow(() -> new RuntimeException("Trip not found with id: " + tripId));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Trip not found with id: " + tripId
+                ));
 
-        tag.setTrip(trip);
-        tag.setTagName(normalizedTag);
+        if (tripTagsRepository.existsByTripIdAndTagNameIgnoreCase(tripId, normalizedTag)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Tag '#" + normalizedTag + "' already exists for this trip."
+            );
+        }
 
-        return tripTagsRepository.save(tag);
+        TripTags newTag = new TripTags();
+        newTag.setTrip(trip);
+        newTag.setTagName(normalizedTag);
+
+        return tripTagsRepository.save(newTag);
+    }
+
+    // READ (all tag rows across all trips)
+    public List<TripTags> getAllTags() {
+        return tripTagsRepository.findAll();
+    }
+
+    // READ (distinct sorted tag names for clickable filter chips)
+    public List<String> getAllDistinctTagNames() {
+        return tripTagsRepository.findAllDistinctTagNames();
+    }
+
+    // READ (search trips by tag name; accepts "#mysore" or "mysore")
+    public List<TripTags> searchByTagName(String tagName, boolean exact) {
+        String normalizedTag = normalizeTag(tagName);
+        if (normalizedTag.isEmpty()) {
+            return List.of();
+        }
+        return exact
+                ? tripTagsRepository.findByTagNameIgnoreCase(normalizedTag)
+                : tripTagsRepository.findByTagNameContainingIgnoreCase(normalizedTag);
     }
 
     // READ (all tags for a specific trip)
@@ -47,29 +75,31 @@ public class TripTagsService {
         return tripTagsRepository.findByTripId(tripId);
     }
 
-    // READ (single tag by tagId)
+    // READ (single tag by tagId; returns null so controller sends 404)
     public TripTags getTagById(Long tagId) {
-        return tripTagsRepository.findById(tagId)
-                .orElseThrow(() -> new RuntimeException("Tag not found with id: " + tagId));
+        return tripTagsRepository.findById(tagId).orElse(null);
     }
 
     // UPDATE (rename a tag by tagId)
+    @Transactional
     public TripTags updateTag(Long tagId, TripTags updatedDetails) {
-        if (updatedDetails.getTagName() == null || updatedDetails.getTagName().trim().isEmpty()) {
-            throw new IllegalArgumentException("Tag name cannot be empty.");
-        }
+        String normalizedTag = validateAndNormalize(
+                updatedDetails != null ? updatedDetails.getTagName() : null
+        );
 
         TripTags existingTag = tripTagsRepository.findById(tagId)
-                .orElseThrow(() -> new RuntimeException("Tag not found with id: " + tagId));
-
-        String normalizedTag = updatedDetails.getTagName().trim().toLowerCase();
-        if (normalizedTag.length() > 50) {
-            throw new IllegalArgumentException("Tag name cannot exceed 50 characters.");
-        }
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Tag not found with id: " + tagId
+                ));
 
         if (!existingTag.getTagName().equalsIgnoreCase(normalizedTag) &&
-                tripTagsRepository.existsByTripIdAndTagNameIgnoreCase(existingTag.getTrip().getId(), normalizedTag)) {
-            throw new RuntimeException("Tag '" + normalizedTag + "' already exists for this trip.");
+                tripTagsRepository.existsByTripIdAndTagNameIgnoreCase(
+                        existingTag.getTrip().getId(), normalizedTag)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Tag '#" + normalizedTag + "' already exists for this trip."
+            );
         }
 
         existingTag.setTagName(normalizedTag);
@@ -77,11 +107,41 @@ public class TripTagsService {
     }
 
     // DELETE (by tagId)
+    @Transactional
     public String deleteTag(Long tagId) {
         TripTags existingTag = tripTagsRepository.findById(tagId)
-                .orElseThrow(() -> new RuntimeException("Tag not found with id: " + tagId));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Tag not found with id: " + tagId
+                ));
 
         tripTagsRepository.delete(existingTag);
         return "Tag deleted successfully.";
+    }
+
+    private String normalizeTag(String raw) {
+        if (raw == null) return "";
+        String cleaned = raw.trim().toLowerCase();
+        while (cleaned.startsWith("#")) {
+            cleaned = cleaned.substring(1).trim();
+        }
+        return cleaned;
+    }
+
+    private String validateAndNormalize(String raw) {
+        String normalizedTag = normalizeTag(raw);
+        if (normalizedTag.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Tag name cannot be empty."
+            );
+        }
+        if (normalizedTag.length() > 50) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Tag name cannot exceed 50 characters."
+            );
+        }
+        return normalizedTag;
     }
 }
