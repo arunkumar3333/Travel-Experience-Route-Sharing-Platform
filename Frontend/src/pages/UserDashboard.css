@@ -1,0 +1,27 @@
+.btn-like-trip,
+.btn-review-trip {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-like-trip {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.btn-like-trip:hover {
+  background: #fecaca;
+}
+
+.btn-review-trip {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.btn-review-trip:hover {
+  background: #15803d;
+}

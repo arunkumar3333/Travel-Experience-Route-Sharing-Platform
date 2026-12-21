@@ -14,6 +14,8 @@ import TripCost from './pages/TripCost';
 import CostBreakdown from './pages/CostBreakdown';
 import TripReviewPage from './pages/TripReviewPage';
 import TripTagsPage from './pages/TripTagsPage';
+import UserDashboard from './pages/UserDashboard';
+import UserTripDetailsPage from './pages/UserTripDetailsPage';
 
 const getCurrentUser = () => {
   try {
@@ -58,6 +60,9 @@ export default function App() {
         <Route path="/trip-tags" element={<TripTagsPage />} />
         <Route path="/trip-reviews" element={<TripReviewPage />} />
         <Route path="/trips/:tripId/reviews" element={<TripReviewPage />} />
+        {/*user navigation*/}
+        <Route path="/user/dashboard" element={<UserDashboard />} />
+        <Route path="/user/trips/:id" element={<UserTripDetailsPage />} />
 
         {/* Traveler Dashboard */}
         <Route
