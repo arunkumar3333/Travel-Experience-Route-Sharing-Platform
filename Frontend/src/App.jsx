@@ -6,15 +6,14 @@ import UserManagement from './components/UserManagement';
 import TravelerDashboard from './pages/TravelerDashboard';
 import EditTripPage from './pages/EditTripPage';
 import CreateTripPage from './pages/CreateTripPage';
-<<<<<<< HEAD
+
 import TripDetailsPage from './pages/TripDetailsPage';
 import ProfilePage from './pages/ProfilePage';
 import RouteSegmentsPage from './pages/RouteSegmentsPage';
 import WayPointsPage from './pages/WayPointsPage';
-=======
+
 import TripCost from './pages/TripCost';
 import CostBreakdown from './pages/CostBreakdown';
->>>>>>> main
 
 function TravelerRoute({ children }) {
   const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
@@ -46,6 +45,7 @@ export default function App() {
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/route-segments/new" element={<RouteSegmentsPage />} />
         <Route path="/waypoints" element={<WayPointsPage />} />
+
         {/* Traveler Dashboard */}
         <Route
           path="/traveler/dashboard"
@@ -57,6 +57,14 @@ export default function App() {
         />
 
         {/* Trip Cost */}
+        <Route
+          path="/trip-costs"
+          element={
+            <TravelerRoute>
+              <Navigate to="/trip-costs/breakdown" replace />
+            </TravelerRoute>
+          }
+        />
         <Route
           path="/trips/:tripId/cost"
           element={
@@ -73,11 +81,31 @@ export default function App() {
             </TravelerRoute>
           }
         />
+
+        {/* Cost Breakdowns */}
         <Route
           path="/trip-costs/breakdown"
           element={
             <TravelerRoute>
               <CostBreakdown />
+            </TravelerRoute>
+          }
+        />
+        <Route
+          path="/cost-breakdowns"
+          element={
+            <TravelerRoute>
+              <CostBreakdown />
+            </TravelerRoute>
+          }
+        />
+
+        {/* Trips */}
+        <Route
+          path="/trips/new"
+          element={
+            <TravelerRoute>
+              <CreateTripPage />
             </TravelerRoute>
           }
         />
@@ -92,14 +120,8 @@ export default function App() {
           }
         />
 
-        <Route
-          path="/trips/new"
-          element={
-            <TravelerRoute>
-              <CreateTripPage />
-            </TravelerRoute>
-          }
-        />
+        {/* Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );
