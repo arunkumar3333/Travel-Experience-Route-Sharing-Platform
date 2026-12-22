@@ -200,7 +200,7 @@ export default function TravelerDashboard() {
                         View Details
                       </Link>
 
-<<<<<<< HEAD
+
                       <Link
                         to={`/trips/edit/${trip.id}`}
                         className="btn-edit-trip"
@@ -214,8 +214,7 @@ export default function TravelerDashboard() {
                         Create Cost
                       </Link>
 
-=======
->>>>>>> main
+
                       {isOwner && (
                         <>
                           <Link
