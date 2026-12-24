@@ -1,0 +1,148 @@
+:root {
+  --rs-nav: rgba(30, 50, 70, 0.88);
+  --rs-overlay: rgba(15, 23, 42, 0.55);
+  --rs-emerald: #10b981;
+  --rs-teal: #06b6d4;
+  --rs-glass: rgba(255, 255, 255, 0.12);
+  --rs-glass-border: rgba(255, 255, 255, 0.2);
+  --rs-bg: url('https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1400&q=80');
+}
+
+.rs-nav, .rs-nav *, .rs-shell, .rs-shell * { box-sizing: border-box; }
+.rs-ico { width: 17px; height: 17px; flex-shrink: 0; }
+
+/* Navbar */
+.rs-nav {
+  position: fixed; inset: 0 0 auto 0; height: 68px; z-index: 1000;
+  background: var(--rs-nav);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.rs-nav-in {
+  max-width: 1280px; height: 100%; margin: 0 auto; padding: 0 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.rs-brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: #fff; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; text-decoration: none;
+}
+.rs-brand-ico {
+  width: 34px; height: 34px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; background: linear-gradient(135deg, var(--rs-emerald), var(--rs-teal));
+}
+.rs-links { display: flex; align-items: center; gap: 6px; }
+.rs-link {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px;
+  border-radius: 999px; color: #e2e8f0; font-size: 0.9rem; font-weight: 500;
+  text-decoration: none; white-space: nowrap; transition: background 0.18s, color 0.18s;
+}
+.rs-link:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+.rs-link.active {
+  color: #fff; font-weight: 600; background: var(--rs-emerald);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+}
+.rs-menu-btn {
+  display: none; width: 38px; height: 38px; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08);
+  color: #fff; align-items: center; justify-content: center; cursor: pointer;
+}
+.rs-nav :focus-visible, .rs-shell :focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+
+/* Full-screen Scenic Shell */
+.rs-shell {
+  min-height: 100vh; padding: 108px 24px 60px; color: #fff;
+  display: flex; flex-direction: column; justify-content: center;
+  background-color: #0f172a;
+  background-image: linear-gradient(135deg, var(--rs-overlay), rgba(15, 23, 42, 0.68)), var(--rs-bg);
+  background-size: cover; background-position: center; background-attachment: fixed;
+}
+.rs-container { width: 100%; max-width: 1200px; margin: 0 auto; }
+
+/* 2-Column Hero Grid */
+.rs-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 48px; align-items: center; }
+.rs-title {
+  margin: 0 0 18px; font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+  font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; color: #fff;
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.35);
+}
+.rs-accent {
+  display: block; color: var(--rs-emerald);
+  background: linear-gradient(90deg, var(--rs-emerald), var(--rs-teal));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.rs-subtitle {
+  margin: 0 0 30px; max-width: 540px;
+  font-size: 1.05rem; line-height: 1.65; color: #e2e8f0;
+}
+
+/* Pill Buttons */
+.rs-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+.rs-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px 26px; border-radius: 999px; font-size: 0.92rem; font-weight: 700;
+  letter-spacing: 0.03em; text-transform: uppercase; text-decoration: none;
+  transition: transform 0.16s, background 0.18s, box-shadow 0.18s;
+}
+.rs-btn:hover { transform: translateY(-2px); }
+.rs-btn-primary {
+  background: linear-gradient(135deg, var(--rs-emerald), #059669);
+  color: #fff; box-shadow: 0 8px 22px rgba(16, 185, 129, 0.38);
+}
+.rs-btn-primary:hover { box-shadow: 0 10px 26px rgba(16, 185, 129, 0.5); }
+.rs-btn-glass {
+  background: var(--rs-glass); color: #fff; border: 1px solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.rs-btn-glass:hover { background: rgba(255, 255, 255, 0.22); }
+
+/* Stacked Glass Cards */
+.rs-stack { display: flex; flex-direction: column; gap: 18px; }
+.rs-card {
+  padding: 22px 24px; border-radius: 14px;
+  background: var(--rs-glass);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--rs-glass-border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  transition: transform 0.18s, background 0.18s, border-color 0.18s;
+}
+.rs-card:hover {
+  transform: translateY(-3px);
+  background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.32);
+}
+.rs-badge {
+  width: 46px; height: 46px; border-radius: 50%; margin-bottom: 14px;
+  display: inline-flex; align-items: center; justify-content: center; color: #fff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+.rs-badge .rs-ico { width: 22px; height: 22px; }
+.rs-badge.emerald { background: linear-gradient(135deg, #10b981, #059669); }
+.rs-badge.teal { background: linear-gradient(135deg, #14b8a6, #0d9488); }
+.rs-badge.cyan { background: linear-gradient(135deg, #06b6d4, #0284c7); }
+.rs-card h3 { margin: 0 0 6px; font-size: 1.15rem; font-weight: 700; color: #fff; }
+.rs-card p { margin: 0; font-size: 0.92rem; line-height: 1.5; color: #e2e8f0; }
+
+/* About Page Steps Row */
+.rs-sub-section { margin-top: 40px; }
+.rs-sub-heading { margin: 0 0 16px; font-size: 1.15rem; font-weight: 700; color: #f8fafc; }
+.rs-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.rs-step-num {
+  display: inline-flex; width: 30px; height: 30px; border-radius: 50%; margin-bottom: 10px;
+  align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800;
+  color: #ecfdf5; background: rgba(16, 185, 129, 0.3); border: 1px solid rgba(52, 211, 153, 0.55);
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+  .rs-shell { background-attachment: scroll; padding-top: 96px; }
+  .rs-grid, .rs-steps { grid-template-columns: 1fr; gap: 28px; }
+  .rs-menu-btn { display: inline-flex; }
+  .rs-links {
+    display: none; position: fixed; top: 68px; left: 0; right: 0;
+    flex-direction: column; align-items: stretch; gap: 6px; padding: 14px 20px 18px;
+    background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .rs-links.open { display: flex; }
+  .rs-link { padding: 12px 16px; border-radius: 10px; }
+}

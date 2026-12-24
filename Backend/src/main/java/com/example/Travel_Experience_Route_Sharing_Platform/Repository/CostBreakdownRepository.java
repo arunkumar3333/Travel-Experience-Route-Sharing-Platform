@@ -5,5 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface CostBreakdownRepository extends JpaRepository <CostBreakdowns,Long >{
+public interface CostBreakdownRepository extends JpaRepository<CostBreakdowns, Long> {
+    void deleteByTripCost_Id(Long tripCostId);
 }

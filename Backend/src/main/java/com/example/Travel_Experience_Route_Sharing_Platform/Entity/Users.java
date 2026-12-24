@@ -37,7 +37,7 @@ public class Users
     @Column(name = "bio",columnDefinition = "Text")
     private String bio;
 
-    @Column(name = "profile_image_url",length = 500)
+    @Column(name = "profile_image_url", columnDefinition = "LONGTEXT")
     private String profileImageUrl;
 
     @Builder.Default

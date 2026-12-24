@@ -18,7 +18,12 @@ import TripReviewPage from './pages/TripReviewPage';
 import TripTagsPage from './pages/TripTagsPage';
 import UserDashboard from './pages/UserDashboard';
 import UserTripDetailsPage from './pages/UserTripDetailsPage';
+import SavedTripsPage from './pages/SavedTripsPage';
+import UserProfileEdit from './pages/UserProfileEdit';
+import AboutPage from './pages/AboutPage';
 
+// Inside <Routes>
+<Route path="/about" element={<AboutPage />} />
 const getCurrentUser = () => {
   try {
     return JSON.parse(localStorage.getItem('currentUser') || 'null');
@@ -67,8 +72,10 @@ export default function App() {
         {/*user navigation*/}
         <Route path="/user/dashboard" element={<UserDashboard />} />
         <Route path="/user/trips/:id" element={<UserTripDetailsPage />} />
-
-
+        <Route path="/trips/:tripId/reviews" element={<TripReviewPage />} />
+        <Route path="/user/saved" element={<SavedTripsPage />} />
+        <Route path="/user/profile/edit" element={<UserProfileEdit />} />
+        <Route path="/about" element={<AboutPage />} />
         {/* Traveler Dashboard */}
         <Route
           path="/traveler/dashboard"

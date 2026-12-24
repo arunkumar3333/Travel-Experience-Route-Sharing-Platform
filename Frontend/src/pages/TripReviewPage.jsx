@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import TravelerNavbar from '../components/TravelerNavbar';
+import UserNavbar from '../components/UserNavbar';
 import { getAllTrips, getTripById } from '../services/tripService';
 import {
   addReview,
@@ -73,8 +74,11 @@ export default function TripReviewPage() {
   const currentUserRole = String(currentUser?.role || '').toUpperCase();
   const isRegularUser =
     Boolean(currentUserId) &&
-    (currentUserRole === 'ROLE_USER' || currentUserRole === 'USER');
+    ['ROLE_USER', 'ROLE_USERS', 'USER', 'USERS'].includes(currentUserRole);
   const isTraveler = currentUserRole === 'ROLE_TRAVELER';
+
+  const getTripDetailsPath = (tId) =>
+    isRegularUser ? `/user/trips/${tId}` : `/trips/${tId}`;
 
   const [trips, setTrips] = useState([]);
   const [selectedTripId, setSelectedTripId] = useState(routeTripId || '');
@@ -238,7 +242,7 @@ export default function TripReviewPage() {
     };
   }, [selectedTripId, currentUserId, isRegularUser]);
 
-  // 3. Load all reviews authored by the logged-in ROLE_USER
+  // 3. Load all reviews authored by the logged-in user
   const loadMyReviews = async () => {
     if (!isRegularUser) return;
     setLoadingMyReviews(true);
@@ -325,7 +329,7 @@ export default function TripReviewPage() {
     setSuccess('');
 
     if (!isRegularUser) {
-      setError('Only logged-in users with ROLE_USER can submit reviews.');
+      setError('Only logged-in user accounts can submit reviews.');
       return;
     }
 
@@ -408,25 +412,40 @@ export default function TripReviewPage() {
     }
   };
 
-  const showForm = isRegularUser && Boolean(selectedTripId) && (!myReview || isEditing);
+  const showForm =
+    isRegularUser && Boolean(selectedTripId) && (!myReview || isEditing);
+
   const backPath = isTraveler
     ? '/traveler/dashboard'
     : selectedTripId
-    ? `/trips/${selectedTripId}`
+    ? getTripDetailsPath(selectedTripId)
+    : isRegularUser
+    ? '/user/dashboard'
     : '/';
+
+  const backLabel = isTraveler
+    ? 'Back to Dashboard'
+    : selectedTripId
+    ? 'Back to Trip'
+    : isRegularUser
+    ? 'Back to Dashboard'
+    : 'Back Home';
 
   return (
     <div className="review-page">
-      {isTraveler && <TravelerNavbar />}
+      {isTraveler ? <TravelerNavbar /> : isRegularUser ? <UserNavbar /> : null}
 
       <div className="review-container">
         <div className="review-top-bar">
           <Link to={backPath} className="review-back-link">
-            &larr; {isTraveler ? 'Back to Dashboard' : selectedTripId ? 'Back to Trip' : 'Back Home'}
+            &larr; {backLabel}
           </Link>
 
           {selectedTripId && (
-            <Link to={`/trips/${selectedTripId}`} className="review-secondary-btn">
+            <Link
+              to={getTripDetailsPath(selectedTripId)}
+              className="review-secondary-btn"
+            >
               View Trip Details
             </Link>
           )}
@@ -472,7 +491,8 @@ export default function TripReviewPage() {
               <p className="review-muted">Loading your reviews...</p>
             ) : myReviews.length === 0 ? (
               <p className="review-muted">
-                You haven&apos;t reviewed any trips yet. Switch to Trip Reviews to post your first rating.
+                You haven&apos;t reviewed any trips yet. Switch to Trip Reviews
+                to post your first rating.
               </p>
             ) : (
               <div className="review-list">
@@ -484,7 +504,10 @@ export default function TripReviewPage() {
                       <div className="review-item-header">
                         <div className="review-item-meta">
                           {tId ? (
-                            <Link to={`/trips/${tId}`} className="review-trip-link">
+                            <Link
+                              to={getTripDetailsPath(tId)}
+                              className="review-trip-link"
+                            >
                               {tTitle}
                             </Link>
                           ) : (
@@ -567,7 +590,8 @@ export default function TripReviewPage() {
                       <div>
                         {renderStars(averageRating, '1.1rem')}
                         <div className="review-muted">
-                          {reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}
+                          {reviews.length}{' '}
+                          {reviews.length === 1 ? 'review' : 'reviews'}
                         </div>
                       </div>
                     </>
@@ -578,7 +602,7 @@ export default function TripReviewPage() {
               )}
             </div>
 
-            {/* Already-reviewed banner for ROLE_USER */}
+            {/* Already-reviewed banner for regular users */}
             {isRegularUser && selectedTripId && myReview && !isEditing && (
               <div className="review-notice-banner">
                 <span>You have already reviewed this trip.</span>
@@ -592,7 +616,7 @@ export default function TripReviewPage() {
               </div>
             )}
 
-            {/* Create / Edit Review Form (ROLE_USER only) */}
+            {/* Create / Edit Review Form (user accounts only) */}
             {showForm && (
               <form className="review-card review-form" onSubmit={handleSubmit}>
                 <h2>{isEditing ? 'Edit Your Review' : 'Write a Review'}</h2>
@@ -663,11 +687,11 @@ export default function TripReviewPage() {
               </form>
             )}
 
-            {/* Read-only notice for non-ROLE_USER visitors */}
+            {/* Read-only notice for non-user visitors */}
             {!isRegularUser && selectedTripId && (
               <div className="review-readonly-note">
                 {currentUserId
-                  ? 'Viewing trip feedback (only ROLE_USER accounts can post reviews).'
+                  ? 'Viewing trip feedback (only user accounts can post reviews).'
                   : 'Log in with a user account to rate and review this trip.'}
                 {!currentUserId && (
                   <Link to="/login" className="review-login-link">
@@ -681,7 +705,8 @@ export default function TripReviewPage() {
             {selectedTripId && (
               <div className="review-card">
                 <h2>
-                  Reviews for {selectedTrip?.title || 'this trip'} ({reviews.length})
+                  Reviews for {selectedTrip?.title || 'this trip'} (
+                  {reviews.length})
                 </h2>
 
                 {loadingReviews ? (
@@ -695,12 +720,15 @@ export default function TripReviewPage() {
                     {reviews.map((review) => {
                       const isMine =
                         Boolean(currentUserId) &&
-                        ((myReview && Number(review.id) === Number(myReview.id)) ||
+                        ((myReview &&
+                          Number(review.id) === Number(myReview.id)) ||
                           Number(review.users?.id ?? review.userId) ===
                             Number(currentUserId));
 
                       const reviewerName = isMine
-                        ? currentUser?.fullName || review.users?.fullName || 'You'
+                        ? currentUser?.fullName ||
+                          review.users?.fullName ||
+                          'You'
                         : review.users?.fullName || 'User';
 
                       return (
@@ -712,7 +740,9 @@ export default function TripReviewPage() {
                             <div className="review-item-meta">
                               <strong>{reviewerName}</strong>
                               {isMine && (
-                                <span className="review-you-badge">Your review</span>
+                                <span className="review-you-badge">
+                                  Your review
+                                </span>
                               )}
                               {renderStars(review.rating, '1rem')}
                             </div>
@@ -724,7 +754,9 @@ export default function TripReviewPage() {
                           </div>
 
                           {review.reviewText ? (
-                            <p className="review-item-text">{review.reviewText}</p>
+                            <p className="review-item-text">
+                              {review.reviewText}
+                            </p>
                           ) : (
                             <p className="review-item-empty">
                               Rated without written feedback.

@@ -1,11 +1,36 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import UserNavbar from '../components/UserNavbar';
+import UserTripCard from '../components/UserTripCard';
 import { getAllTrips } from '../services/tripService';
+import Footer from '../components/Footer';
+import {
+  addTripLike,
+  deleteTripLike,
+  getAllTripLikes,
+} from '../services/tripLikeService';
+import {
+  addTripSaved,
+  deleteTripSaved,
+  getAllTripSaved,
+} from '../services/tripSavedService';
 import './TravelerDashboard.css';
 import './UserDashboard.css';
 
-const FALLBACK_IMAGE = 'https://placehold.co/600x340?text=Travel+Route';
+const getCurrentUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem('currentUser') || 'null');
+  } catch {
+    return null;
+  }
+};
+
+const extractArray = (res) => {
+  const raw = res?.data ?? res;
+  if (Array.isArray(raw)) return raw;
+  if (Array.isArray(raw?.data)) return raw.data;
+  return [];
+};
 
 const normalizeText = (value) =>
   String(value || '')
@@ -21,7 +46,6 @@ const extractTagTexts = (trip) => {
     trip?.tagName,
     trip?.category,
   ];
-
   const collected = [];
 
   const pushTag = (item) => {
@@ -58,45 +82,95 @@ export default function UserDashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
   const searchTerm = searchParams.get('q') || '';
 
+  const currentUser = getCurrentUser();
+  const currentUserId = currentUser?.id ? Number(currentUser.id) : null;
+
   const [trips, setTrips] = useState([]);
+  const [likes, setLikes] = useState([]);
+  const [savedRecords, setSavedRecords] = useState([]);
+  const [busyLikeIds, setBusyLikeIds] = useState(() => new Set());
+  const [busySaveIds, setBusySaveIds] = useState(() => new Set());
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
 
-    const fetchTrips = async () => {
+    const loadData = async () => {
       try {
         setLoading(true);
         setError('');
-        const res = await getAllTrips();
 
-        const data = Array.isArray(res.data)
-          ? res.data
-          : Array.isArray(res.data?.data)
-          ? res.data.data
-          : [];
+        const [tripsRes, likesRes, savedRes] = await Promise.allSettled([
+          getAllTrips(),
+          getAllTripLikes(),
+          getAllTripSaved(),
+        ]);
 
         if (cancelled) return;
-        setTrips(data);
-      } catch (err) {
-        if (cancelled) return;
-        setError(
-          err.response?.data?.message ||
-            'Failed to load trips. Check that your Spring Boot backend is running.'
-        );
-        setTrips([]);
+
+        if (tripsRes.status === 'rejected') {
+          setError(
+            tripsRes.reason?.response?.data?.message ||
+              'Failed to load trips. Check that your Spring Boot backend is running.'
+          );
+          setTrips([]);
+        } else {
+          setTrips(extractArray(tripsRes.value));
+        }
+
+        if (likesRes.status === 'fulfilled') {
+          setLikes(extractArray(likesRes.value));
+        } else {
+          console.error('Failed to load trip likes:', likesRes.reason);
+        }
+
+        if (savedRes.status === 'fulfilled') {
+          setSavedRecords(extractArray(savedRes.value));
+        } else {
+          console.error('Failed to load saved trips:', savedRes.reason);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
 
-    fetchTrips();
-
+    loadData();
     return () => {
       cancelled = true;
     };
   }, []);
+
+  const likeStatsByTrip = useMemo(() => {
+    const counts = {};
+    const myLikeByTrip = {};
+
+    likes.forEach((item) => {
+      const tId = Number(item.trip?.id);
+      if (!tId) return;
+      counts[tId] = (counts[tId] || 0) + 1;
+      if (currentUserId && Number(item.user?.id) === currentUserId) {
+        myLikeByTrip[tId] = item;
+      }
+    });
+
+    return { counts, myLikeByTrip };
+  }, [likes, currentUserId]);
+
+  const mySavedByTrip = useMemo(() => {
+    const map = {};
+    if (!currentUserId) return map;
+
+    savedRecords.forEach((item) => {
+      if (Number(item.user?.id) === currentUserId) {
+        const tId = Number(item.trip?.id);
+        if (tId) map[tId] = item;
+      }
+    });
+
+    return map;
+  }, [savedRecords, currentUserId]);
 
   const handleSearchChange = (value) => {
     if (value) {
@@ -106,14 +180,126 @@ export default function UserDashboard() {
     }
   };
 
-  const handleLike = (tripId) => {
-    // TODO (Other Dev): Implement Like API call and toggle state for tripId
-    console.log('Like clicked for trip:', tripId);
+  const handleToggleLike = async (tripId) => {
+    const tId = Number(tripId);
+    if (!currentUserId) {
+      setError('Please log in to like trips.');
+      return;
+    }
+    if (busyLikeIds.has(tId)) return;
+
+    setError('');
+    setBusyLikeIds((prev) => new Set(prev).add(tId));
+
+    try {
+      const existing = likeStatsByTrip.myLikeByTrip[tId];
+
+      if (existing?.id != null) {
+        await deleteTripLike(existing.id);
+        setLikes((prev) =>
+          prev.filter((item) => Number(item.id) !== Number(existing.id))
+        );
+      } else {
+        const res = await addTripLike({
+          trip: { id: tId },
+          user: { id: currentUserId },
+        });
+        const created = res?.data?.data ?? res?.data;
+
+        if (created?.id != null) {
+          const newLike = {
+            ...created,
+            trip: created.trip?.id ? created.trip : { id: tId },
+            user: created.user?.id ? created.user : { id: currentUserId },
+          };
+          setLikes((prev) =>
+            prev.some((item) => Number(item.id) === Number(newLike.id))
+              ? prev
+              : [...prev, newLike]
+          );
+        } else {
+          const refresh = await getAllTripLikes();
+          setLikes(extractArray(refresh));
+        }
+      }
+    } catch (err) {
+      setError(
+        err.response?.data?.message || 'Failed to update like. Please try again.'
+      );
+      try {
+        const refresh = await getAllTripLikes();
+        setLikes(extractArray(refresh));
+      } catch {
+        // Keep current state if refresh fails
+      }
+    } finally {
+      setBusyLikeIds((prev) => {
+        const next = new Set(prev);
+        next.delete(tId);
+        return next;
+      });
+    }
   };
 
-  const handleReview = (trip) => {
-    // TODO: Wire up Review UI/page later
-    console.log('Review clicked for trip:', trip.id);
+  const handleToggleSave = async (tripId) => {
+    const tId = Number(tripId);
+    if (!currentUserId) {
+      setError('Please log in to save trips.');
+      return;
+    }
+    if (busySaveIds.has(tId)) return;
+
+    setError('');
+    setBusySaveIds((prev) => new Set(prev).add(tId));
+
+    try {
+      const existing = mySavedByTrip[tId];
+
+      if (existing?.id != null) {
+        await deleteTripSaved(existing.id);
+        setSavedRecords((prev) =>
+          prev.filter((item) => Number(item.id) !== Number(existing.id))
+        );
+      } else {
+        const res = await addTripSaved({
+          trip: { id: tId },
+          user: { id: currentUserId },
+        });
+        const created = res?.data?.data ?? res?.data;
+
+        if (created?.id != null) {
+          const newRecord = {
+            ...created,
+            trip: created.trip?.id ? created.trip : { id: tId },
+            user: created.user?.id ? created.user : { id: currentUserId },
+          };
+          setSavedRecords((prev) =>
+            prev.some((item) => Number(item.id) === Number(newRecord.id))
+              ? prev
+              : [newRecord, ...prev]
+          );
+        } else {
+          const refresh = await getAllTripSaved();
+          setSavedRecords(extractArray(refresh));
+        }
+      }
+    } catch (err) {
+      setError(
+        err.response?.data?.message || 'Failed to update saved trip. Please try again.'
+      );
+      try {
+        const refresh = await getAllTripSaved();
+        setSavedRecords(extractArray(refresh));
+      } catch {
+        // Keep current state if refresh fails
+      }
+    } finally {
+      setBusySaveIds((prev) => {
+        const next = new Set(prev);
+        next.delete(tId);
+        return next;
+      });
+    }
   };
 
   const filteredTrips = useMemo(() => {
@@ -129,13 +315,12 @@ export default function UserDashboard() {
         trip.users?.fullName,
         ...extractTagTexts(trip),
       ];
-
       return fields.some((field) => normalizeText(field).includes(q));
     });
   }, [trips, searchTerm]);
 
   return (
-    <div className="dashboard-page">
+    <div className="d-flex flex-column min-vh-100">
       <UserNavbar
         searchTerm={searchTerm}
         onSearchChange={handleSearchChange}
@@ -169,80 +354,26 @@ export default function UserDashboard() {
           </div>
         ) : (
           <div className="trips-grid">
-            {filteredTrips.map((trip) => (
-              <div key={trip.id} className="trip-card">
-                <div className="trip-card-image">
-                  <img
-                    src={trip.coverImageUrl || FALLBACK_IMAGE}
-                    alt={trip.title}
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = FALLBACK_IMAGE;
-                    }}
-                  />
-                </div>
-
-                <div className="trip-card-body">
-                  <h3 className="trip-card-title">{trip.title}</h3>
-
-                  <p className="trip-card-route">
-                    {trip.startLocation} &rarr; {trip.endLocation}
-                  </p>
-
-                  {trip.description && (
-                    <p className="trip-card-desc">{trip.description}</p>
-                  )}
-
-                  <div className="trip-card-meta">
-                    <span>
-                      <strong>Cost:</strong> {trip.currency || 'INR'}{' '}
-                      {trip.totalCost ?? '0'}
-                    </span>
-                    {Number(trip.totalDistanceKm) > 0 && (
-                      <span>
-                        <strong>Distance:</strong> {trip.totalDistanceKm} km
-                      </span>
-                    )}
-                  </div>
-
-                  {trip.users?.fullName && (
-                    <p className="trip-card-author">
-                      By {trip.users.fullName}
-                    </p>
-                  )}
-
-                  <div className="trip-card-footer">
-                    <Link
-                      to={`/user/trips/${trip.id}`}
-                      className="btn-view-trip"
-                    >
-                      View Details
-                    </Link>
-
-                    {/* TODO (Other Dev): Implement Like functionality */}
-                    <button
-                      type="button"
-                      className="btn-like-trip"
-                      onClick={() => handleLike(trip.id)}
-                    >
-                      Like
-                    </button>
-
-                    {/* Placeholder — we'll build Review later */}
-                    <button
-                      type="button"
-                      className="btn-review-trip"
-                      onClick={() => handleReview(trip)}
-                    >
-                      Review
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
+            {filteredTrips.map((trip) => {
+              const tId = Number(trip.id);
+              return (
+                <UserTripCard
+                  key={trip.id}
+                  trip={trip}
+                  likeCount={likeStatsByTrip.counts[tId] || 0}
+                  isLiked={Boolean(likeStatsByTrip.myLikeByTrip[tId])}
+                  isSaved={Boolean(mySavedByTrip[tId])}
+                  likeBusy={busyLikeIds.has(tId)}
+                  saveBusy={busySaveIds.has(tId)}
+                  onToggleLike={handleToggleLike}
+                  onToggleSave={handleToggleSave}
+                />
+              );
+            })}
           </div>
         )}
       </div>
+      <Footer variant="user"/>
     </div>
   );
 }

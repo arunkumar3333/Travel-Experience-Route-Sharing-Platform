@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import TravelerNavbar from '../components/TravelerNavbar';
 import { getAllTrips, deleteTrip } from '../services/tripService';
 import './TravelerDashboard.css';
-
+import Footer from '../components/Footer';
 const FALLBACK_IMAGE = 'https://placehold.co/600x340?text=Travel+Route';
 
 const getCurrentUser = () => {
@@ -94,10 +94,10 @@ export default function TravelerDashboard() {
   });
 
   return (
-    <div className="dashboard-page">
+   <div className="d-flex flex-column" style={{ minHeight: 'calc(100vh - 64px)' }}>
       <TravelerNavbar />
 
-      <div className="dashboard-container">
+      <div className="container-fluid px-4 py-4 flex-grow-1">
         <div className="dashboard-header">
           <div>
             <h1>Traveler Dashboard</h1>
@@ -200,34 +200,19 @@ export default function TravelerDashboard() {
                         View Details
                       </Link>
 
-
-                      <Link
-                        to={`/trips/edit/${trip.id}`}
-                        className="btn-edit-trip"
-                      >
-                        Edit
-                      </Link>
-                      <Link
-                        to={`/trips/${trip.id}/cost`}
-                        className="btn-create-trip"
-                      >
-                        Create Cost
-                      </Link>
-
-
                       {isOwner && (
                         <>
-                          <Link
-                            to={`/trips/${trip.id}/cost`}
-                            className="btn-create-trip"
-                          >
-                            Create Cost
-                          </Link>
                           <Link
                             to={`/trips/edit/${trip.id}`}
                             className="btn-edit-trip"
                           >
                             Edit
+                          </Link>
+                          <Link
+                            to={`/trips/${trip.id}/cost`}
+                            className="btn-create-trip"
+                          >
+                            Create Cost
                           </Link>
                           <button
                             type="button"
@@ -245,7 +230,9 @@ export default function TravelerDashboard() {
             })}
           </div>
         )}
+
       </div>
+<Footer variant="traveler" />
     </div>
   );
 }

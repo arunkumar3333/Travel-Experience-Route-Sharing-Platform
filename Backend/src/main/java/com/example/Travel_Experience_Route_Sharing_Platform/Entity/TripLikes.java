@@ -8,8 +8,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(
-        name = "trip_likes",
+@Table(name = "trip_likes",
         uniqueConstraints = {
                 @UniqueConstraint(
                         columnNames = {"trip_id", "user_id"}

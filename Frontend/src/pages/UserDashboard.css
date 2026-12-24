@@ -1,27 +1,100 @@
+.trip-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .btn-like-trip,
+.btn-save-trip,
 .btn-review-trip {
-  padding: 8px 14px;
-  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 12px;
   border-radius: 6px;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
+.trip-card-btn-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* Like button */
 .btn-like-trip {
-  background: #fee2e2;
+  background: #fef2f2;
   color: #dc2626;
+  border: 1px solid #fecaca;
 }
 
-.btn-like-trip:hover {
-  background: #fecaca;
+.btn-like-trip:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #fca5a5;
 }
 
+.btn-like-trip.liked {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
+.btn-like-trip.liked:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+/* Save button */
+.btn-save-trip {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+.btn-save-trip:hover:not(:disabled) {
+  background: #bae6fd;
+  border-color: #7dd3fc;
+}
+
+.btn-save-trip.saved {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+.btn-save-trip.saved:hover:not(:disabled) {
+  background: #0369a1;
+  border-color: #0369a1;
+}
+
+.btn-like-trip:disabled,
+.btn-save-trip:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Review button */
 .btn-review-trip {
   background: #16a34a;
   color: #ffffff;
+  border: 1px solid #16a34a;
 }
 
 .btn-review-trip:hover {
   background: #15803d;
+  border-color: #15803d;
+}
+
+.btn-explore-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  text-decoration: none;
 }
